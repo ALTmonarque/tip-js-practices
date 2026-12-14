@@ -10,8 +10,17 @@ export class ApiError extends Error {
 export function notImplemented(name) {
   throw new ApiError(501, 'NOT_IMPLEMENTED', `Не реализовано: ${name}`);
 }
+// Ошибки разбора тела запроса приходят от express.json() с полем type.
+const BODY_ERRORS = {
+  'entity.parse.failed': { status: 400, code: 'INVALID_JSON', message: 'Тело запроса не является корректным JSON.' },
+  'entity.too.large': { status: 413, code: 'PAYLOAD_TOO_LARGE', message: 'Тело запроса слишком большое.' },
+};
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
+  const bodyError = BODY_ERRORS[error?.type];
+  if (bodyError) {
+    return res.status(bodyError.status).json({ error: { code: bodyError.code, message: bodyError.message } });
+  }
   // Express декодирует :id до вызова маршрута.
   const invalidUri = error instanceof URIError;
   const known = error instanceof ApiError;

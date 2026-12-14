@@ -12,3 +12,6 @@ ul { list-style: none; padding: 0; }
 li { border-bottom: 1px solid #cbd5e1; padding: 12px 0; overflow-wrap: anywhere; }
 .error, [role="alert"] { color: #b91c1c; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.status-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.status-filter button { border: 1px solid #94a3b8; background: white; border-radius: 8px; margin: 0; }
+.status-filter button.active { background: #2563eb; border-color: #2563eb; color: white; font-weight: 600; }

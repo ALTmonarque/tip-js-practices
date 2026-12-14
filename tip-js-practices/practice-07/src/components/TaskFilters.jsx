@@ -1,3 +1,8 @@
+const STATUS_OPTIONS = [
+  { value: '', label: 'Все' },
+  { value: 'false', label: 'В работе' },
+  { value: 'true', label: 'Завершенные' },
+];
 const EMPTY_FILTERS = { q: '', completed: '', priority: '', categoryId: '' };
 
 export default function TaskFilters({ filters, categories, onChange }) {
@@ -11,12 +16,20 @@ export default function TaskFilters({ filters, categories, onChange }) {
       <label htmlFor="filter-q">Поиск по названию</label>
       <input id="filter-q" type="search" value={filters.q} onChange={update('q')} />
 
-      <label htmlFor="filter-completed">Статус</label>
-      <select id="filter-completed" value={filters.completed} onChange={update('completed')}>
-        <option value="">Все</option>
-        <option value="false">В работе</option>
-        <option value="true">Выполнена</option>
-      </select>
+      {/* КР3, задание 1: быстрый фильтр по статусу; активная кнопка выделяется классом и aria-pressed */}
+      <div className="status-filter" role="group" aria-label="Статус задач">
+        {STATUS_OPTIONS.map(option => (
+          <button
+            key={option.value}
+            type="button"
+            className={filters.completed === option.value ? 'active' : ''}
+            aria-pressed={filters.completed === option.value}
+            onClick={() => onChange({ ...filters, completed: option.value })}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
 
       <label htmlFor="filter-priority">Приоритет</label>
       <select id="filter-priority" value={filters.priority} onChange={update('priority')}>

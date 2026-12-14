@@ -57,3 +57,29 @@ export function parseFilters(searchParams) {
 
   return filters;
 }
+
+// КР3, задание 4. Проверка тела POST /api/tasks (draft).
+// Возвращает { valid, value, errors }. title обязателен: строка, после trim() от 1 до 100 символов.
+// priority необязателен (по умолчанию medium), categoryId необязателен (по умолчанию первая категория).
+export function validateTaskDraft(draft, categories) {
+  if (draft === null || typeof draft !== 'object' || Array.isArray(draft)) {
+    return { valid: false, value: null, errors: { body: 'Тело запроса должно быть JSON-объектом (Content-Type: application/json).' } };
+  }
+  const errors = {};
+
+  const title = typeof draft.title === 'string' ? draft.title.trim() : '';
+  if (title.length < 1 || title.length > 100) {
+    errors.title = 'title должен быть строкой от 1 до 100 символов (пробелы по краям не считаются).';
+  }
+
+  const priority = draft.priority ?? 'medium';
+  if (!PRIORITIES.has(priority)) errors.priority = 'priority должен быть low, medium или high.';
+
+  const categoryId = draft.categoryId ?? categories[0]?.id;
+  if (!Number.isInteger(categoryId) || !categories.some(category => category.id === categoryId)) {
+    errors.categoryId = 'categoryId должен быть id существующей категории.';
+  }
+
+  if (Object.keys(errors).length > 0) return { valid: false, value: null, errors };
+  return { valid: true, value: { title, priority, categoryId }, errors: {} };
+}

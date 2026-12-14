@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePositiveId, parseFilters } from '../src/validation.js';
-import { selectTasks, findTask } from '../src/task-service.js';
+import { parsePositiveId, parseFilters, validateTaskDraft } from '../src/validation.js';
+import { selectTasks, findTask, createTask } from '../src/task-service.js';
 import { tasks } from '../src/data.js';
 const empty = { completed: null, priority: null, categoryId: null, q: '' };
 
@@ -60,4 +60,33 @@ test('Логика работает с другим массивом, без ж�
   const data = Object.freeze([Object.freeze({ id: 101, title: 'Новая ЗАДАЧА', completed: false, priority: 'low', categoryId: 8 })]);
   assert.deepEqual(selectTasks(data, { ...empty, q: 'задача', categoryId: 8 }), data);
   assert.equal(findTask(data, 101), data[0]);
+});
+
+// КР3, задание 4: проверка draft для POST /api/tasks.
+const cats = [{ id: 1, name: 'Учёба' }, { id: 2, name: 'Проект' }];
+test('validateTaskDraft: title обрезается, значения по умолчанию', () => {
+  assert.deepEqual(validateTaskDraft({ title: '  Тест  ' }, cats),
+    { valid: true, value: { title: 'Тест', priority: 'medium', categoryId: 1 }, errors: {} });
+});
+for (const draft of [{}, { title: '' }, { title: '   ' }, { title: 5 }, { title: null }, { title: 'a'.repeat(101) }]) {
+  test(`validateTaskDraft отклоняет title ${JSON.stringify(draft.title)}`, () => {
+    const result = validateTaskDraft(draft, cats);
+    assert.equal(result.valid, false);
+    assert.ok(result.errors.title);
+  });
+}
+for (const draft of [null, undefined, [], 'text', 42]) {
+  test(`validateTaskDraft отклоняет не-объект ${JSON.stringify(draft)}`, () => {
+    assert.ok(validateTaskDraft(draft, cats).errors.body);
+  });
+}
+test('validateTaskDraft: priority и categoryId проверяются', () => {
+  const result = validateTaskDraft({ title: 'a', priority: 'urgent', categoryId: 99 }, cats);
+  assert.ok(result.errors.priority && result.errors.categoryId);
+});
+test('createTask: id = максимум + 1, исходный массив не меняется', () => {
+  const source = [{ id: 3 }, { id: 10 }];
+  const task = createTask(source, { title: 'a', priority: 'low', categoryId: 1 });
+  assert.deepEqual(task, { id: 11, title: 'a', completed: false, priority: 'low', categoryId: 1 });
+  assert.equal(source.length, 2);
 });

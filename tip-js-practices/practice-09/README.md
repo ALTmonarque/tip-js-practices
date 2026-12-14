@@ -38,7 +38,7 @@ npm start             # http://127.0.0.1:5505/api   (другой порт: npm 
 | `server.js` | Порт и запуск. |
 | `app.js` | Фабрика приложения: заголовки, CORS, подключение маршрутов, 404 и обработчик ошибок; порт не открывает. |
 | `routes.js` | Маршруты: чтение запроса, вызов хранилища, формирование ответа. |
-| `validation.js` | `parsePositiveId`, `parseFilters`. |
+| `validation.js` | `parsePositiveId`, `parseFilters`, `validateTaskDraft` (КР3). |
 | `task-service.js` | `selectTasks`, `findTask`: логика выбора без Express. |
 | `store.js`, `data.js` | Данные в памяти, для каждого приложения свои копии. |
 | `errors.js` | `ApiError` и обработчик ошибок. |
@@ -50,6 +50,7 @@ npm start             # http://127.0.0.1:5505/api   (другой порт: npm 
 | `GET /api/health` | `200 { data: { status: "ok" } }` | |
 | `GET /api/categories` | `200 { data, meta: { total } }` | |
 | `GET /api/tasks?completed&priority&categoryId&q` | `200 { data, meta: { total, filters } }` | `400 INVALID_QUERY` |
+| `POST /api/tasks` (КР3) | `201 { data }` + заголовок `Location` | `400 VALIDATION_ERROR` (`details` по полям), `400 INVALID_JSON` |
 | `GET /api/tasks/:id` | `200 { data }` | `400 INVALID_ID`, `404 TASK_NOT_FOUND` (`details.id`) |
 | Другой метод на известный путь | | `405 METHOD_NOT_ALLOWED`, заголовок `Allow: GET, HEAD, OPTIONS` |
 | Неизвестный путь | | `404 ROUTE_NOT_FOUND` |

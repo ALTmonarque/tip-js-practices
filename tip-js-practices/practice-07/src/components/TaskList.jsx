@@ -12,7 +12,7 @@ export default function TaskList({ tasks, categories, totalCount = tasks.length,
       {tasks.length === 0 ? (
         <p>{totalCount === 0
           ? 'Список задач пуст. Добавьте первую задачу.'
-          : 'По выбранным условиям задачи не найдены.'}</p>
+          : 'Список задач пуст: по выбранным условиям ничего не найдено.'}</p>
       ) : (
         <ul>
           {tasks.map(task => (

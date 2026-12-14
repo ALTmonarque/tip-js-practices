@@ -52,6 +52,12 @@ export function useTaskData({ api, filters }) {
     };
   }, [api, filtersKey, refreshToken]);
 
+  // КР3, задание 2: три состояния для интерфейса — tasks (данные), isLoading (флаг загрузки), error (ошибка).
+  const tasks = snapshot.tasks;
+  const isLoading = status === 'loading';
+  // ВРЕМЕННО для скриншота КР3: после снимка удалить.
+  useEffect(() => { console.log(isLoading, tasks.length); }, [isLoading, tasks.length]);
+
   const refresh = useCallback(() => setRefreshToken(token => token + 1), []);
 
   // Общая функция мутации: возвращает Promise<boolean>.
@@ -88,7 +94,8 @@ export function useTaskData({ api, filters }) {
   const resetData = useCallback(() => mutate(options => api.resetDemoData(options)), [api, mutate]);
 
   return {
-    snapshot, status, error, mutationError, pending,
+    tasks, isLoading, error,
+    snapshot, status, mutationError, pending,
     refresh, saveTask, toggleTask, deleteTask, resetData,
   };
 }

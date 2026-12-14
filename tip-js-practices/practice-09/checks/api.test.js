@@ -100,7 +100,7 @@ test('OPTIONS: 204 без тела и CORS чтения', async () => {
   assert.equal(r.response.headers.get('access-control-allow-origin'), '*');
   assert.equal(r.response.headers.get('access-control-allow-methods'), 'GET, HEAD, OPTIONS');
 });
-for (const [method, path] of [['POST','/api/tasks'], ['PATCH','/api/tasks/4'], ['DELETE','/api/tasks/4'], ['PUT','/api/categories'], ['POST','/api/health']]) {
+for (const [method, path] of [['PATCH','/api/tasks/4'], ['DELETE','/api/tasks/4'], ['PUT','/api/categories'], ['POST','/api/health']]) {
   test(`${method} ${path}: 405 и Allow`, async () => {
     const r = await request(path, { method });
     checkError(r, 405, 'METHOD_NOT_ALLOWED');
@@ -127,4 +127,60 @@ test('Неожиданное исключение: 500 без утечки сл�
   } finally {
     await new Promise((resolve, reject) => broken.close(error => error ? reject(error) : resolve()));
   }
+});
+
+// КР3, задание 4: POST /api/tasks. Успешное создание проверяется на отдельном приложении со своим хранилищем.
+async function withOwnApp(run) {
+  const own = createApp().listen(0, '127.0.0.1');
+  await once(own, 'listening');
+  const ownBase = `http://127.0.0.1:${own.address().port}`;
+  try { await run(ownBase); } finally {
+    await new Promise((resolve, reject) => own.close(error => error ? reject(error) : resolve()));
+  }
+}
+const post = (url, body, contentType = 'application/json') => fetch(url + '/api/tasks', {
+  method: 'POST', headers: contentType ? { 'Content-Type': contentType } : {}, body, signal: AbortSignal.timeout(3000),
+});
+test('POST /api/tasks: валидная задача даёт 201 и появляется в списке', async () => {
+  await withOwnApp(async ownBase => {
+    const response = await post(ownBase, JSON.stringify({ title: '  Новая задача  ', priority: 'high', categoryId: 2 }));
+    const body = await response.json();
+    assert.equal(response.status, 201);
+    assert.deepEqual(body.data, { id: 35, title: 'Новая задача', completed: false, priority: 'high', categoryId: 2 });
+    const list = await (await fetch(ownBase + '/api/tasks')).json();
+    assert.equal(list.meta.total, 13);
+  });
+});
+for (const [name, payload] of [
+  ['нет title', {}], ['title только из пробелов', { title: '   ' }], ['title не строка', { title: 123 }],
+  ['title длиннее 100', { title: 'a'.repeat(101) }], ['неверный priority', { title: 'a', priority: 'urgent' }],
+  ['несуществующая категория', { title: 'a', categoryId: 999 }],
+]) {
+  test(`POST /api/tasks: ${name} -> 400 VALIDATION_ERROR`, async () => {
+    const response = await post(base, JSON.stringify(payload));
+    const body = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(body.error.code, 'VALIDATION_ERROR');
+    assert.equal(typeof body.error.details, 'object');
+  });
+}
+test('POST /api/tasks: невалидные запросы не меняют набор задач', async () => {
+  const r = await request('/api/tasks');
+  assert.deepEqual(r.body.data, tasks);
+});
+test('POST /api/tasks: сломанный JSON -> 400 INVALID_JSON, сервер жив', async () => {
+  const response = await post(base, '{"title": ');
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error.code, 'INVALID_JSON');
+  assert.equal((await request('/api/health')).response.status, 200);
+});
+test('POST /api/tasks: без тела и без Content-Type -> 400 VALIDATION_ERROR', async () => {
+  const response = await post(base, undefined, null);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error.code, 'VALIDATION_ERROR');
+});
+test('Остальные методы на /api/tasks: 405 и Allow с POST', async () => {
+  const r = await request('/api/tasks', { method: 'PUT' });
+  checkError(r, 405, 'METHOD_NOT_ALLOWED');
+  assert.equal(r.response.headers.get('allow'), 'GET, HEAD, POST, OPTIONS');
 });
